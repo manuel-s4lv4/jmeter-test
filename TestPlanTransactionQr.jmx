@@ -1,0 +1,522 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Test Plan">
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Transaction_QR_Payment_Annulment">
+        <stringProp name="TestPlan.comments">Del 100% de transacciones hay 70% de pagos y un 30% de anulaciones - Cada pago se guarda en una cola - Cada anulacion cancela un pago de esa cola y lo elimina</stringProp>
+        <intProp name="ThreadGroup.num_threads">1</intProp>
+        <intProp name="ThreadGroup.ramp_time">1</intProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">false</boolProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller">
+          <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <Arguments guiclass="ArgumentsPanel" testclass="Arguments" testname="Random number - User Defined Variables">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="randomNumber" elementType="Argument">
+              <stringProp name="Argument.name">randomNumber</stringProp>
+              <stringProp name="Argument.value">${__Random(1,100,)}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </Arguments>
+        <hashTree/>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV Payments Data ">
+          <stringProp name="delimiter">,</stringProp>
+          <stringProp name="fileEncoding"></stringProp>
+          <stringProp name="filename">C:/Users/msalvatierra/Downloads/qr_trace_ticket_terminal_30 - qr_trace_ticket_terminal_30.csv</stringProp>
+          <boolProp name="ignoreFirstLine">false</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">false</boolProp>
+          <stringProp name="shareMode">shareMode.all</stringProp>
+          <boolProp name="stopThread">false</boolProp>
+          <stringProp name="variableNames"></stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <Arguments guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="BASE_URL" elementType="Argument">
+              <stringProp name="Argument.name">BASE_URL</stringProp>
+              <stringProp name="Argument.value">developers.decidir.com</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+            <elementProp name="PROTOCOL" elementType="Argument">
+              <stringProp name="Argument.name">PROTOCOL</stringProp>
+              <stringProp name="Argument.value">https</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+            <elementProp name="CONTENT_TYPE" elementType="Argument">
+              <stringProp name="Argument.name">CONTENT_TYPE</stringProp>
+              <stringProp name="Argument.value">application/json; charset=UTF-8</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </Arguments>
+        <hashTree/>
+        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager">
+          <collectionProp name="HeaderManager.headers">
+            <elementProp name="" elementType="Header">
+              <stringProp name="Header.name">Content-Type</stringProp>
+              <stringProp name="Header.value">${CONTENT_TYPE}</stringProp>
+            </elementProp>
+            <elementProp name="" elementType="Header">
+              <stringProp name="Header.name">Accept</stringProp>
+              <stringProp name="Header.value">application/json</stringProp>
+            </elementProp>
+            <elementProp name="" elementType="Header">
+              <stringProp name="Header.name">User-Agent</stringProp>
+              <stringProp name="Header.value">JMeter</stringProp>
+            </elementProp>
+            <elementProp name="" elementType="Header">
+              <stringProp name="Header.name">X-Consumer-Username</stringProp>
+              <stringProp name="Header.value">modo_qr</stringProp>
+            </elementProp>
+          </collectionProp>
+        </HeaderManager>
+        <hashTree/>
+        <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="PreProcessor - Transaction to Test" enabled="false">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="script">// JSR223 PreProcessor (Groovy) - generate once if not present
+import java.util.concurrent.ThreadLocalRandom
+
+def rc = vars.get(&apos;RANDOM_CHANCE&apos;)
+if (rc == null || rc.trim().length() == 0) {
+    int r = ThreadLocalRandom.current().nextInt(1, 101) // 1..100
+    vars.put(&apos;RANDOM_CHANCE&apos;, String.valueOf(r))
+    if (r &lt;= 70) {
+        vars.put(&apos;EXECUTE_PAY&apos;, &apos;true&apos;)
+        vars.put(&apos;EXECUTE_CANCEL&apos;, &apos;&apos;)
+    } else {
+        vars.put(&apos;EXECUTE_PAY&apos;, &apos;&apos;)
+        vars.put(&apos;EXECUTE_CANCEL&apos;, &apos;true&apos;)
+    }
+    log.debug(&quot;Generated RANDOM_CHANCE=&quot; + r)
+} else {
+    log.debug(&quot;RANDOM_CHANCE already present: &quot; + rc)
+}
+
+</stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="TestPlan.comments">Genera un numero del 1 al 100, ya que del 100% de las request que se haran el 70% son pagos y el 30% son anulaciones</stringProp>
+        </JSR223PreProcessor>
+        <hashTree/>
+        <DebugSampler guiclass="TestBeanGUI" testclass="DebugSampler" testname="Debug PreProcessor">
+          <boolProp name="displayJMeterProperties">false</boolProp>
+          <boolProp name="displayJMeterVariables">true</boolProp>
+          <boolProp name="displaySystemProperties">false</boolProp>
+        </DebugSampler>
+        <hashTree/>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Transaction Controller">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+        </TransactionController>
+        <hashTree>
+          <IfController guiclass="IfControllerPanel" testclass="IfController" testname="If - 70% Payment">
+            <stringProp name="IfController.condition">${__jexl3(${randomNumber} &lt;= 70)}
+//${EXECUTE_PAY}</stringProp>
+            <boolProp name="IfController.evaluateAll">false</boolProp>
+            <boolProp name="IfController.useExpression">true</boolProp>
+          </IfController>
+          <hashTree>
+            <DebugSampler guiclass="TestBeanGUI" testclass="DebugSampler" testname="Debug IF pago">
+              <boolProp name="displayJMeterProperties">false</boolProp>
+              <boolProp name="displayJMeterVariables">true</boolProp>
+              <boolProp name="displaySystemProperties">false</boolProp>
+            </DebugSampler>
+            <hashTree/>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST - Create Payment">
+              <stringProp name="HTTPSampler.domain">${BASE_URL}</stringProp>
+              <stringProp name="HTTPSampler.protocol">${PROTOCOL}</stringProp>
+              <stringProp name="HTTPSampler.path">/api/qr/transactions/payments/qr</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+              <stringProp name="HTTPSampler.method">POST</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments">
+                  <elementProp name="" elementType="HTTPArgument">
+                    <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                    <stringProp name="Argument.value">{&#xd;
+&#xd;
+    &quot;qr_id&quot;: ${qr_id},&#xd;
+&#xd;
+    &quot;establishment_id&quot;: &quot;22938450&quot;,&#xd;
+&#xd;
+    &quot;transaction_datetime&quot;: &quot;2025-02-05T11:22:21&quot;,&#xd;
+&#xd;
+    &quot;qr_information&quot;: {&#xd;
+&#xd;
+        &quot;cuit&quot;: &quot;27-1812317-5&quot;,&#xd;
+&#xd;
+        &quot;branch&quot;: &quot;Elvita&quot;,&#xd;
+&#xd;
+        &quot;checkout&quot;: &quot;test&quot;,&#xd;
+&#xd;
+        &quot;integrator&quot;: &quot;phe&quot;&#xd;
+&#xd;
+    },&#xd;
+&#xd;
+    &quot;payment_method_id&quot;: 1,&#xd;
+&#xd;
+    &quot;card_data&quot;: {&#xd;
+&#xd;
+        &quot;card_number&quot;: &quot;4379960000125591&quot;,&#xd;
+&#xd;
+        &quot;card_expiration_month&quot;: &quot;01&quot;,&#xd;
+&#xd;
+        &quot;card_expiration_year&quot;: &quot;26&quot;,&#xd;
+&#xd;
+        &quot;security_code&quot;: &quot;637&quot;&#xd;
+&#xd;
+    },&#xd;
+&#xd;
+    &quot;amount&quot;: 7407.00,&#xd;
+&#xd;
+    &quot;currency&quot;: &quot;ARS&quot;,&#xd;
+&#xd;
+    &quot;installments&quot;: 1,&#xd;
+&#xd;
+    &quot;terminal_data&quot;: {&#xd;
+&#xd;
+        &quot;trace_number&quot;: ${trace_number},&#xd;
+&#xd;
+        &quot;ticket_number&quot;: ${ticket_number},&#xd;
+&#xd;
+        &quot;terminal_number&quot;: &quot;${terminal_number}&quot;,&#xd;
+&#xd;
+        &quot;_terminal_number&quot;: &quot;99102002&quot;&#xd;
+&#xd;
+    },&#xd;
+&#xd;
+    &quot;wallet_code&quot;: &quot;modo&quot;,&#xd;
+&#xd;
+    &quot;brand_wallet_id&quot;: &quot;3&quot;,&#xd;
+&#xd;
+    &quot;pos_type&quot;: &quot;com.adq&quot;&#xd;
+&#xd;
+}</stringProp>
+                    <stringProp name="Argument.metadata">=</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="PostProcessor - Add to Queue">
+                <stringProp name="cacheKey">true</stringProp>
+                <stringProp name="filename"></stringProp>
+                <stringProp name="parameters"></stringProp>
+                <stringProp name="script">// JSR223 PostProcessor robusto (Groovy)
+import groovy.json.JsonSlurper
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
+
+def resp = prev.getResponseDataAsString() ?: &quot;&quot;
+def code = prev.getResponseCode() ?: &quot;&quot;
+def contentType = prev.getContentType() ?: &quot;&quot;
+def samplerLabel = prev.getSampleLabel()
+
+// Helper: logger
+def isJsonLike = { String s -&gt;
+    if (!s) return false
+    def t = s.trim()
+    return t.startsWith(&quot;{&quot;) || t.startsWith(&quot;[&quot;) || contentType.toLowerCase().contains(&quot;json&quot;)
+}
+
+// Si el sampler no fue exitoso o no parece JSON, abortar parseo y loggear
+if (code != &apos;200&apos; &amp;&amp; code != &apos;201&apos;) {
+    log.warn(&quot;PostProcessor: sampler &apos;${samplerLabel}&apos; returned HTTP ${code}. No se parsea JSON.&quot;)
+    log.debug(&quot;Response data (truncated): &quot; + (resp.length() &gt; 200 ? resp.substring(0,200) + &quot;...&quot; : resp))
+    // opcional: setear variable para indicar fallo
+    vars.put(&quot;LAST_SAMPLE_OK&quot;, &quot;false&quot;)
+    return
+}
+
+if (!isJsonLike(resp)) {
+    log.warn(&quot;PostProcessor: respuesta no parece JSON (contentType=&apos;${contentType}&apos;). No se intentará parsear.&quot;)
+    log.debug(&quot;Response data (truncated): &quot; + (resp.length() &gt; 200 ? resp.substring(0,200) + &quot;...&quot; : resp))
+    vars.put(&quot;LAST_SAMPLE_OK&quot;, &quot;false&quot;)
+    return
+}
+
+// Intentar parsear en try/catch
+def json = null
+try {
+    json = new JsonSlurper().parseText(resp)
+} catch (Exception e) {
+    log.warn(&quot;PostProcessor: error al parsear JSON: &quot; + e.getMessage())
+    log.debug(&quot;Response data full: &quot; + resp)
+    vars.put(&quot;LAST_SAMPLE_OK&quot;, &quot;false&quot;)
+    return
+}
+
+// Extraer campos (ajustá nombres según tu respuesta real)
+def qrId = json.qr_id ?: json.paymentId ?: json.id
+def valor1 = json.lista?.valor1 ?: json.valor1
+def valor2 = json.lista?.valor2 ?: json.valor2
+def valor3 = json.lista?.valor3 ?: json.valor3
+
+if (!qrId) {
+    log.warn(&quot;PostProcessor: no se encontró qr_id en la respuesta JSON.&quot;)
+    vars.put(&quot;LAST_SAMPLE_OK&quot;, &quot;false&quot;)
+    return
+}
+
+// Inicializar cola y contador en props (shared entre hilos en la misma JVM)
+def props = ctx.getProperties()
+def queueKey = &apos;PAYMENT_QUEUE&apos;
+def counterKey = &apos;PAYMENT_COUNTER&apos;
+
+def queue = props.get(queueKey) as ConcurrentLinkedQueue
+if (queue == null) {
+    queue = new ConcurrentLinkedQueue()
+    props.put(queueKey, queue)
+}
+
+def counter = props.get(counterKey) as AtomicInteger
+if (counter == null) {
+    counter = new AtomicInteger(0)
+    props.put(counterKey, counter)
+}
+
+// Crear registro/map y encolar
+def record = [
+    qr_id: qrId.toString(),
+    valor1: valor1 != null ? valor1.toString() : &apos;&apos;,
+    valor2: valor2 != null ? valor2.toString() : &apos;&apos;,
+    valor3: valor3 != null ? valor3.toString() : &apos;&apos;
+]
+
+queue.add(record)
+int total = counter.incrementAndGet()
+
+vars.put(&apos;QUEUE_SIZE&apos;, queue.size().toString())
+vars.put(&apos;LAST_SAMPLE_OK&apos;, &apos;true&apos;)
+
+log.info(&quot;PostProcessor: encolado qr_id=${record.qr_id} (queue size=${queue.size()}, totalPayments=${total})&quot;)
+</stringProp>
+                <stringProp name="scriptLanguage">groovy</stringProp>
+                <stringProp name="TestPlan.comments">Agrega el pago creado previamente a una cola</stringProp>
+              </JSR223PostProcessor>
+              <hashTree/>
+            </hashTree>
+          </hashTree>
+          <IfController guiclass="IfControllerPanel" testclass="IfController" testname="If 30%  Annulment">
+            <stringProp name="IfController.condition">${EXECUTE_CANCEL}</stringProp>
+            <boolProp name="IfController.evaluateAll">false</boolProp>
+            <boolProp name="IfController.useExpression">true</boolProp>
+          </IfController>
+          <hashTree>
+            <DebugSampler guiclass="TestBeanGUI" testclass="DebugSampler" testname="Debug if Cancel">
+              <boolProp name="displayJMeterProperties">false</boolProp>
+              <boolProp name="displayJMeterVariables">true</boolProp>
+              <boolProp name="displaySystemProperties">false</boolProp>
+            </DebugSampler>
+            <hashTree/>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST - Cancel Payment">
+              <stringProp name="HTTPSampler.domain">${BASE_URL}</stringProp>
+              <stringProp name="HTTPSampler.protocol">https</stringProp>
+              <stringProp name="HTTPSampler.path">/api/qr/transactions/payments/cancel/legacy</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+              <stringProp name="HTTPSampler.method">POST</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments">
+                  <elementProp name="" elementType="HTTPArgument">
+                    <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                    <stringProp name="Argument.value">{&#xd;
+    &quot;intention_id&quot;: ${CANCEL_ID},&#xd;
+    &quot;terminal&quot;: {&#xd;
+        &quot;number&quot;: &quot;${terminal_number}&quot;,&#xd;
+        &quot;ticket_number&quot;: ${ticket_number},&#xd;
+        &quot;trace_number&quot;: ${trace_number}&#xd;
+    },&#xd;
+    &quot;type&quot;: &quot;annulment&quot;&#xd;
+}</stringProp>
+                    <stringProp name="Argument.metadata">=</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="PreProcessor - Take Payment from Queue">
+                <stringProp name="scriptLanguage">groovy</stringProp>
+                <stringProp name="parameters"></stringProp>
+                <stringProp name="filename"></stringProp>
+                <stringProp name="cacheKey">true</stringProp>
+                <stringProp name="script">import java.util.concurrent.ConcurrentLinkedQueue
+
+def props = ctx.getProperties()
+def queue = props.get(&quot;PAYMENT_QUEUE&quot;) as ConcurrentLinkedQueue
+
+if (queue != null &amp;&amp; !queue.isEmpty()) {
+    def record = queue.poll()
+    
+    if (record != null) {
+        vars.put(&quot;CANCEL_ID&quot;, record.get(&quot;qr_id&quot;)   ?: &quot;NO_ID&quot;)
+        vars.put(&quot;trace_number&quot;,    record.get(&quot;trace_number&quot;)  ?: &quot;NO_TRACE&quot;)
+        vars.put(&quot;ticket_number&quot;,    record.get(&quot;ticket_number&quot;)  ?: &quot;NO_TICKET&quot;)
+        vars.put(&quot;terminal_number&quot;,    record.get(&quot;terminal_number&quot;)  ?: &quot;NO_TERMINAL&quot;)
+    }
+} else {
+    vars.put(&quot;CANCEL_ID&quot;, &quot;NO_ID_AVAILABLE&quot;)
+    vars.put(&quot;trace_number&quot;, &quot;NA&quot;)
+    vars.put(&quot;ticket_number&quot;, &quot;NA&quot;)
+    vars.put(&quot;terminal_number&quot;, &quot;NA&quot;)
+}</stringProp>
+              </JSR223PreProcessor>
+              <hashTree/>
+            </hashTree>
+          </hashTree>
+        </hashTree>
+        <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="PostProcessor - Delete Variables">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">// JSR223 PostProcessor (al final del flujo) - limpiar flags para la próxima iteración
+vars.remove(&apos;RANDOM_CHANCE&apos;)
+vars.remove(&apos;EXECUTE_PAY&apos;)
+vars.remove(&apos;EXECUTE_CANCEL&apos;)
+</stringProp>
+        </JSR223PostProcessor>
+        <hashTree/>
+        <DebugSampler guiclass="TestBeanGUI" testclass="DebugSampler" testname="Debug fin de iteracion">
+          <boolProp name="displayJMeterProperties">false</boolProp>
+          <boolProp name="displayJMeterVariables">true</boolProp>
+          <boolProp name="displaySystemProperties">false</boolProp>
+        </DebugSampler>
+        <hashTree/>
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <sentBytes>true</sentBytes>
+              <url>true</url>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+        <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <sentBytes>true</sentBytes>
+              <url>true</url>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+        <ResultCollector guiclass="StatVisualizer" testclass="ResultCollector" testname="Aggregate Report">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <sentBytes>true</sentBytes>
+              <url>true</url>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+        <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="HTTP Request Defaults">
+          <stringProp name="HTTPSampler.domain">${BASE_URL}</stringProp>
+          <stringProp name="HTTPSampler.protocol">${PROTOCOL}</stringProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+            <collectionProp name="Arguments.arguments"/>
+          </elementProp>
+          <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+        </ConfigTestElement>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
